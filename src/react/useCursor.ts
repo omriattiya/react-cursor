@@ -1,11 +1,8 @@
-import { useContext, useEffect, useId } from "react";
-import type { RenderCursor } from "../core/types";
+import { useContext, useEffect, useId, useState } from "react";
 import { CursorContext } from "./context";
-import { normalizeCursor, type CursorInput } from "./normalize";
+import { cursorKeys, normalizeCursor, type CursorInput } from "./normalize";
 
-function isRenderCursor(input: CursorInput): input is RenderCursor {
-  return typeof input === "object" && input !== null && "render" in input;
-}
+let mountCount = 0;
 
 /** Sets the Global Cursor while the calling component is mounted. */
 export function useCursor(input: CursorInput): void {
@@ -15,20 +12,15 @@ export function useCursor(input: CursorInput): void {
   }
 
   const id = useId();
-  // React elements can't be stringified (circular); use the node's identity
-  // instead, and track the remaining (serializable) properties separately.
-  const renderKey = isRenderCursor(input) ? input.render : null;
-  const styleKey = isRenderCursor(input)
-    ? JSON.stringify({
-        smoothing: input.smoothing,
-        trail: input.trail,
-        hideNativeCursor: input.hideNativeCursor,
-      })
-    : JSON.stringify(input);
+  // Taken at first render: parents render before their children, so the deeper
+  // (and later mounted) caller gets the higher number.
+  const [order] = useState(() => ++mountCount);
+  const [renderKey, styleKey] = cursorKeys(input);
+
+  useEffect(() => () => registry.removeGlobal(id), [registry, id]);
 
   useEffect(() => {
-    registry.setGlobal(id, normalizeCursor(input));
-    return () => registry.removeGlobal(id);
+    registry.setGlobal(id, normalizeCursor(input), order);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- renderKey + styleKey stand in for the input object
-  }, [registry, id, renderKey, styleKey]);
+  }, [registry, id, order, renderKey, styleKey]);
 }

@@ -1,10 +1,11 @@
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, type CSSProperties } from "react";
 import { nextPosition, type Point } from "../core/position";
 import { recordTrailPoint, sampleTrail, type TrailPathPoint } from "../core/trail";
 import type { PresetCursor, RenderCursor } from "../core/types";
 import { smoothVelocity, velocityTransform } from "../core/velocity";
 import { PresetVisual } from "./PresetVisual";
 import { useReducedMotion } from "./useReducedMotion";
+import { useTopLayer } from "./useTopLayer";
 
 type CustomCursorStyle = PresetCursor | RenderCursor;
 
@@ -37,8 +38,20 @@ const insidePage = (e: { clientX: number; clientY: number }) =>
 /** Opacity of trail segment `i` out of `count` (deeper = fainter). */
 const trailOpacity = (i: number, count: number) => 1 - (i + 1) / (count + 1);
 
+// An empty box at the viewport origin (the browser's default popover box
+// undone); the cursor and trail are positioned fixed inside it.
 const rootStyle: CSSProperties = {
+  position: "fixed",
+  inset: "0 auto auto 0",
+  width: 0,
+  height: 0,
+  margin: 0,
+  padding: 0,
+  border: 0,
+  background: "transparent",
+  overflow: "visible",
   pointerEvents: "none",
+  zIndex: 2147483647,
 };
 
 export function CustomCursorLayer({ style }: { style: CustomCursorStyle }) {
@@ -48,12 +61,25 @@ export function CustomCursorLayer({ style }: { style: CustomCursorStyle }) {
   const trailRefs = useRef<(HTMLDivElement | null)[]>([]);
   const trailVisualRefs = useRef<(HTMLDivElement | null)[]>([]);
   const reducedMotion = useReducedMotion();
+  const topLayerRef = useTopLayer();
+  const attachRoot = useCallback(
+    (node: HTMLDivElement | null) => {
+      rootRef.current = node;
+      return topLayerRef(node);
+    },
+    [topLayerRef],
+  );
   const smoothing = reducedMotion ? 0 : (style.smoothing ?? 0.75);
   // Velocity stretch is preset-only — custom render cursors own their own motion.
   const velocity =
     reducedMotion || "render" in style ? undefined : (style as PresetCursor).velocity;
+  // The effect below depends on these values, not on the config objects, so a
+  // re-registered but identical style doesn't restart the animation.
+  const stretchAmount = velocity === undefined ? undefined : (velocity.stretch ?? 1);
   const trail = reducedMotion ? undefined : style.trail;
   const trailCount = trail === undefined ? 0 : (trail.count ?? 3);
+  const trailDelay = trail?.delay ?? 100;
+  const fadeDelay = trail?.fadeDelay ?? 200;
   // Survive effect re-runs (slider-driven smoothing/trail/velocity changes)
   // so the cursor doesn't jump offscreen or snap while the pointer is down.
   const currentRef = useRef<Point>(OFFSCREEN);
@@ -97,7 +123,27 @@ export function CustomCursorLayer({ style }: { style: CustomCursorStyle }) {
     const revealed = Array.from({ length: trailCount }, () => false);
     const faded = Array.from({ length: trailCount }, () => false);
     const stoppedAt: (number | null)[] = Array.from({ length: trailCount }, () => null);
-    const fadeDelay = trail?.fadeDelay ?? 200;
+    // Faded segments leave the render tree so their preset animations stop.
+    const removeTimers: (ReturnType<typeof setTimeout> | undefined)[] = [];
+    const setShown = (i: number, shown: boolean) => {
+      clearTimeout(removeTimers[i]);
+      const node = trailRefs.current[i];
+      if (node) node.style.display = shown ? "" : "none";
+    };
+
+    const resetTrail = () => {
+      trailPath = [];
+      lastTrailPos = [];
+      strokeStart = null;
+      revealed.fill(false);
+      faded.fill(false);
+      stoppedAt.fill(null);
+      for (let i = 0; i < trailCount; i++) {
+        trailVelocities[i] = { x: 0, y: 0 };
+        setShown(i, false);
+      }
+    };
+    resetTrail();
 
     const tick = (now: number) => {
       frame = null;
@@ -105,13 +151,12 @@ export function CustomCursorLayer({ style }: { style: CustomCursorStyle }) {
       lastTime = now;
 
       const previous = current;
-      current = nextPosition({ current, target, smoothing });
+      current = nextPosition({ current, target, smoothing, dt });
       currentRef.current = current;
       el.style.transform = `translate3d(${current.x}px, ${current.y}px, 0)`;
 
-      const stretchAmount = velocity?.stretch ?? 1;
       const stretchCss = (vel: Point) => {
-        const t = velocityTransform({ velocity: vel, stretch: stretchAmount });
+        const t = velocityTransform({ velocity: vel, stretch: stretchAmount! });
         return {
           css: `rotate(${t.angle}rad) scale(${t.scaleX}, ${t.scaleY}) rotate(${-t.angle}rad)`,
           active: Math.abs(t.scaleX - 1) > 0.001,
@@ -119,7 +164,7 @@ export function CustomCursorLayer({ style }: { style: CustomCursorStyle }) {
       };
 
       let effectActive = false;
-      if (velocity !== undefined && visual !== null) {
+      if (stretchAmount !== undefined && visual !== null) {
         // Raw per-frame velocity is noisy (settle snaps, event jitter); smooth it
         // so the stretch axis doesn't whip around
         effectVelocity = smoothVelocity(
@@ -135,8 +180,8 @@ export function CustomCursorLayer({ style }: { style: CustomCursorStyle }) {
       }
 
       let trailMoving = false;
-      if (trail !== undefined && trailCount > 0) {
-        const delay = trail.delay ?? 100;
+      if (trailCount > 0) {
+        const delay = trailDelay;
         const opts = { count: trailCount, delay };
         trailPath = recordTrailPoint(trailPath, current, now, opts);
         const sampled = sampleTrail(trailPath, now, opts);
@@ -148,7 +193,7 @@ export function CustomCursorLayer({ style }: { style: CustomCursorStyle }) {
           const node = trailRefs.current[i];
           if (node) node.style.transform = `translate3d(${seg.x}px, ${seg.y}px, 0)`;
 
-          if (velocity !== undefined) {
+          if (stretchAmount !== undefined) {
             const prev = lastTrailPos[i] ?? seg;
             trailVelocities[i] = smoothVelocity(
               trailVelocities[i]!,
@@ -197,6 +242,7 @@ export function CustomCursorLayer({ style }: { style: CustomCursorStyle }) {
             if (node) {
               node.style.opacity = revealed[i] ? String(trailOpacity(i, trailCount)) : "0";
             }
+            setShown(i, revealed[i]!);
           }
           movedSinceTick = false;
         } else {
@@ -222,6 +268,7 @@ export function CustomCursorLayer({ style }: { style: CustomCursorStyle }) {
                 node.style.transition = `opacity ${TRAIL_FADE_MS}ms ease-out`;
                 node.style.opacity = "0";
               }
+              removeTimers[i] = setTimeout(() => setShown(i, false), TRAIL_FADE_MS);
               faded[i] = true;
             }
           }
@@ -248,6 +295,8 @@ export function CustomCursorLayer({ style }: { style: CustomCursorStyle }) {
       // Jump instead of lerping across the screen on first movement or re-entry
       if (current === OFFSCREEN || leftPage) {
         current = { x: e.clientX, y: e.clientY };
+        effectVelocity = { x: 0, y: 0 };
+        resetTrail();
         el.style.transform = `translate3d(${current.x}px, ${current.y}px, 0)`;
         show();
       }
@@ -277,14 +326,15 @@ export function CustomCursorLayer({ style }: { style: CustomCursorStyle }) {
       if (frame !== null) {
         cancelAnimationFrame(frame);
       }
+      for (const timer of removeTimers) clearTimeout(timer);
     };
-  }, [smoothing, velocity, trail, trailCount, reducedMotion]);
+  }, [smoothing, stretchAmount, trailCount, trailDelay, fadeDelay, reducedMotion]);
 
   const visualNode =
     "render" in style && style.render !== undefined ? style.render : <PresetVisual style={style as PresetCursor} />;
 
   return (
-    <div ref={rootRef} data-react-cursor-root="" aria-hidden style={rootStyle}>
+    <div ref={attachRoot} data-react-cursor-root="" data-react-cursor-overlay="" aria-hidden style={rootStyle}>
       <div ref={ref} data-react-cursor="" aria-hidden style={layerStyle}>
         <div ref={visualRef} data-react-cursor-visual="">
           {visualNode}

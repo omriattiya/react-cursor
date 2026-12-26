@@ -27,3 +27,15 @@ describe("nextPosition", () => {
     ).toEqual({ x: 100, y: 100 });
   });
 });
+
+describe("nextPosition timing", () => {
+  const input = { current: { x: 0, y: 0 }, target: { x: 100, y: 0 }, smoothing: 0.5 };
+
+  test("covers the same distance in one 30Hz frame as in two 60Hz frames", () => {
+    expect(nextPosition({ ...input, dt: 1 / 30 }).x).toBeCloseTo(75);
+  });
+
+  test("snaps instead of overshooting when smoothing is above 1", () => {
+    expect(nextPosition({ ...input, smoothing: 2 })).toEqual({ x: 100, y: 0 });
+  });
+});

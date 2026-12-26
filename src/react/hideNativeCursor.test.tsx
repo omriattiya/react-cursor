@@ -24,7 +24,7 @@ describe("native cursor hiding", () => {
       </CursorProvider>,
     );
 
-    expect(document.documentElement.style.cursor).toBe("auto");
+    expect(document.documentElement.style.cursor).toBe("");
   });
 
   test("hides the native cursor on elements with their own cursor styling (e.g. buttons)", () => {
@@ -48,6 +48,6 @@ describe("native cursor hiding", () => {
 
     rerender(<CursorProvider>{null}</CursorProvider>);
 
-    expect(document.documentElement.style.cursor).toBe("auto");
+    expect(document.documentElement.style.cursor).toBe("");
   });
 });

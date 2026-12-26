@@ -27,7 +27,7 @@ type CustomCursorOptions = {
 
 ## Options
 
-- `smoothing`: `0` snaps to the mouse. Values in `(0, 1]` trail behind it.
+- `smoothing`: the fraction of the remaining distance covered per 60Hz frame, at any refresh rate. Values in `(0, 1)` trail behind the mouse; `0`, `1` and anything outside that range snap to it.
 - `hideNativeCursor`: defaults to `true` for custom cursors. Set `false` to show both.
 
 ## Notes
