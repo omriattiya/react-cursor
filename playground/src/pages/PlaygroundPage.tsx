@@ -14,12 +14,32 @@ import {
 } from "@omriattiya/react-cursor";
 import type { PlaygroundClickEffect, Theme } from "../App";
 import { CodeBlock } from "../components/CodeBlock";
+import { TouchPreview } from "../components/TouchPreview";
+import { buildAppSnippet, buildZoneSnippet } from "../snippet";
 
 function spotlightColor(theme: Theme) {
   return theme === "dark" ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.12)";
 }
 
 const SPOTLIGHT_ALPHA = 0.12;
+
+/** Slider 0-100, more = more lag. The library's `smoothing` runs the other way, and 0 means none. */
+function smoothingFromTrailing(trailing: number): number {
+  return trailing === 0 ? 0 : Math.round(100 - trailing * 0.95) / 100;
+}
+
+function trailingLabel(trailing: number): string {
+  if (trailing === 0) return "none";
+  if (trailing <= 35) return "light";
+  return trailing <= 70 ? "medium" : "floaty";
+}
+
+/** Theme-dependent default colors, so presets stay visible on both backgrounds. */
+function defaultColorFor(name: PresetName, theme: Theme) {
+  if (name === "spotlight") return spotlightColor(theme);
+  if (theme === "light" && (name === "crosshair" || name === "text")) return "#3f6212";
+  return PRESETS[name].defaultColor;
+}
 
 function parseHex6(color: string): string | null {
   return /^#[0-9a-fA-F]{6}$/.test(color) ? color : null;
@@ -178,7 +198,7 @@ const TIP_HOTSPOT = new Set<PresetName>(["arrow", "hand", "wand"]);
 
 function PresetCardPreview({ name, theme }: { name: PresetName; theme: Theme }) {
   const meta = PRESETS[name];
-  const color = name === "spotlight" ? spotlightColor(theme) : meta.defaultColor;
+  const color = defaultColorFor(name, theme);
   const content = name === "text" ? "Aa" : meta.defaultContent;
   const visual = (
     <PresetVisual
@@ -209,53 +229,6 @@ function GlobalCursor({ input }: { input: CursorInput }) {
   useCursor(input);
   return null;
 }
-
-function formatValue(v: unknown): string {
-  if (typeof v === "string") return JSON.stringify(v);
-  if (typeof v === "object" && v !== null) {
-    return JSON.stringify(v).replaceAll('"', "").replaceAll(",", ", ").replaceAll(":", ": ");
-  }
-  return String(v);
-}
-
-function buildSnippet(mode: Mode, input: CursorInput): string {
-  if (mode === "native") {
-    return `useCursor(${JSON.stringify(input)});`;
-  }
-  const obj = input as unknown as Record<string, unknown>;
-  const lines = Object.entries(obj)
-    .filter(([k]) => k !== "render")
-    .map(([k, v]) => `  ${k}: ${formatValue(v)},`);
-  if (mode === "render") {
-    lines.unshift("  render: <Sparkle />,");
-  }
-  return ["useCursor({", ...lines, "});"].join("\n");
-}
-
-function buildClickEffectSnippet(clickEffect: PlaygroundClickEffect): string {
-  if (!clickEffect.enabled) {
-    return `<CursorProvider>\n  <App />\n</CursorProvider>`;
-  }
-  return [
-    "<CursorProvider",
-    "  clickEffect={{",
-    `    variant: "${clickEffect.variant}",`,
-    `    color: "${clickEffect.color}",`,
-    `    size: ${clickEffect.size},`,
-    `    duration: ${clickEffect.duration},`,
-    "  }}",
-    ">",
-    "  <App />",
-    "</CursorProvider>",
-  ].join("\n");
-}
-
-const ZONE_CLICK_SNIPPET = `<CursorZone
-  cursor={{ preset: "hand", color: "#111827" }}
-  clickEffect={{ variant: "ripple", color: "rgba(255, 122, 89, 0.75)" }}
->
-  <Link to="/">Home</Link>
-</CursorZone>`;
 
 function isCssColor(value: string): boolean {
   const trimmed = value.trim();
@@ -331,6 +304,7 @@ function RangeControl({
   max,
   step,
   onChange,
+  ends,
 }: {
   id: string;
   label: string;
@@ -340,6 +314,8 @@ function RangeControl({
   max: number;
   step: number;
   onChange: (value: number) => void;
+  /** Words for the two ends of the track. */
+  ends?: [string, string];
 }) {
   return (
     <div className="control">
@@ -363,8 +339,18 @@ function RangeControl({
         <Slider.Track className="slider-track">
           <Slider.Range className="slider-range" />
         </Slider.Track>
-        <Slider.Thumb className="slider-thumb" aria-label={label} />
+        <Slider.Thumb
+          className="slider-thumb"
+          aria-label={label}
+          aria-valuetext={ends ? valueLabel : undefined}
+        />
       </Slider.Root>
+      {ends && (
+        <div className="slider-ends" aria-hidden="true">
+          <span>{ends[0]}</span>
+          <span>{ends[1]}</span>
+        </div>
+      )}
     </div>
   );
 }
@@ -416,7 +402,9 @@ export function PlaygroundPage({
     Partial<Record<PresetName, { size?: number; color?: string; content?: string }>>
   >({});
 
-  const [smoothing, setSmoothing] = useState(75);
+  // 26 is the library default, smoothing 0.75
+  const [trailing, setTrailing] = useState(26);
+  const [codeTab, setCodeTab] = useState<"app" | "zone">("app");
   const [stretch, setStretch] = useState(1);
   const [trailEnabled, setTrailEnabled] = useState(true);
   const [trailCount, setTrailCount] = useState(3);
@@ -425,13 +413,7 @@ export function PlaygroundPage({
   const [trailShrink, setTrailShrink] = useState(true);
   const [hideNative, setHideNative] = useState(true);
 
-  const meta = useMemo(() => {
-    const base = PRESETS[presetName];
-    if (presetName === "spotlight") {
-      return { ...base, defaultColor: spotlightColor(theme) };
-    }
-    return base;
-  }, [presetName, theme]);
+  const meta = { ...PRESETS[presetName], defaultColor: defaultColorFor(presetName, theme) };
   const current = {
     size: overrides[presetName]?.size ?? meta.defaultSize,
     color: overrides[presetName]?.color ?? meta.defaultColor,
@@ -458,7 +440,7 @@ export function PlaygroundPage({
   );
 
   const motionOptions = {
-    smoothing: smoothing / 100,
+    smoothing: smoothingFromTrailing(trailing),
     ...(trailEnabled
       ? {
           trail: {
@@ -486,36 +468,43 @@ export function PlaygroundPage({
             ...motionOptions,
           };
 
-  const snippet = buildSnippet(mode, cursorInput);
-  const clickEffectSnippet = buildClickEffectSnippet(clickEffect);
+  // The default image is an inline data URI; show a file path people can swap out.
+  const codeInput =
+    typeof cursorInput === "object" && "content" in cursorInput && cursorInput.content === TARGET_SVG
+      ? { ...cursorInput, content: "/cursor.png" }
+      : cursorInput;
+  const snippet =
+    codeTab === "app"
+      ? buildAppSnippet(codeInput, clickEffect.enabled && clickEffect)
+      : buildZoneSnippet(codeInput);
 
   const patchClickEffect = (patch: Partial<PlaygroundClickEffect>) =>
     onClickEffectChange({ ...clickEffect, ...patch });
 
   return (
-    <main className="page">
+    <main className="page page-playground">
       <GlobalCursor input={cursorInput} />
 
-      <header className="hero">
-        <h1 className="brand-name">@omriattiya/react-cursor</h1>
-        <p>
-          Configure a cursor below — it applies to this whole page instantly. The generated code
-          updates as you tweak.
-        </p>
-        {!hasCursor && (
-          <p className="warning" role="status">
-            Touch-only device detected — custom cursors are disabled.
-          </p>
-        )}
-      </header>
-
-      <section className="card editor-card">
-        <header className="card-header">
-          <h2>Global Cursor</h2>
-          <p className="card-lede">Pick a type, tune the look, then copy the snippet.</p>
+      <div className="playground-primary">
+        <header className="hero">
+          <h1 className="brand-name">Playground</h1>
+          <p>Pick a cursor, try it anywhere on this page, then copy the code.</p>
+          {!hasCursor && (
+            <p className="warning" role="status">
+              Touch-only device detected — custom cursors are disabled.
+            </p>
+          )}
         </header>
 
-        <div className="control-stack">
+        {!hasCursor && <TouchPreview input={cursorInput} />}
+
+        <section className="card editor-card">
+          <header className="card-header">
+            <h2>Global Cursor</h2>
+            <p className="card-lede">Pick a type, tune the look, then copy the snippet.</p>
+          </header>
+
+          <div className="control-stack">
           <section className="control-panel" aria-labelledby="panel-type">
             <h3 className="panel-title" id="panel-type">
               Type
@@ -650,21 +639,22 @@ export function PlaygroundPage({
               </h3>
               <div className="controls-grid">
                 <RangeControl
-                  id="smoothing"
-                  label="Smoothing"
-                  valueLabel={String(smoothing)}
-                  value={smoothing}
+                  id="trailing"
+                  label="Trailing"
+                  valueLabel={trailingLabel(trailing)}
+                  value={trailing}
                   min={0}
                   max={100}
                   step={1}
-                  onChange={setSmoothing}
+                  onChange={setTrailing}
+                  ends={["Sticks to mouse", "Floaty"]}
                 />
 
                 {mode === "preset" && (
                   <RangeControl
                     id="stretch"
-                    label="Velocity stretch"
-                    valueLabel={`${stretch.toFixed(1)}x`}
+                    label="Speed stretch"
+                    valueLabel={stretch > 1 ? `${stretch.toFixed(1)}x` : "off"}
                     value={stretch}
                     min={1}
                     max={3}
@@ -827,17 +817,39 @@ export function PlaygroundPage({
               </div>
             )}
           </section>
+          </div>
+        </section>
+      </div>
 
-          <section className="control-panel control-panel-output" aria-labelledby="panel-output">
-            <h3 className="panel-title" id="panel-output">
-              Output
-            </h3>
-            <CodeBlock code={snippet} label="Cursor" language="tsx" theme={theme} />
-            <CodeBlock code={clickEffectSnippet} label="Provider" language="tsx" theme={theme} />
-            <CodeBlock code={ZONE_CLICK_SNIPPET} label="Zone" language="tsx" theme={theme} />
-          </section>
+      <aside className="playground-output" aria-labelledby="panel-output">
+        <div className="playground-output-inner">
+          <h3 className="panel-title" id="panel-output">
+            Your code
+          </h3>
+          <ToggleGroup.Root
+            type="single"
+            className="chips"
+            value={codeTab}
+            onValueChange={(value) => {
+              if (value) setCodeTab(value as "app" | "zone");
+            }}
+            aria-label="Code example"
+          >
+            <ToggleGroup.Item value="app" className="chip">
+              Whole app
+            </ToggleGroup.Item>
+            <ToggleGroup.Item value="zone" className="chip">
+              One area only
+            </ToggleGroup.Item>
+          </ToggleGroup.Root>
+          <CodeBlock
+            code={snippet}
+            label={codeTab === "app" ? "App.tsx" : "Card.tsx"}
+            language="tsx"
+            theme={theme}
+          />
         </div>
-      </section>
+      </aside>
     </main>
   );
 }

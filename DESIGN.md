@@ -3,10 +3,10 @@ name: react-cursor
 description: Warm stone workshop UI for the playground — coral ember accent, code-first, proof-first.
 colors:
   ember: "#ff7a59"
-  ember-deep: "#e0452b"
+  ember-deep: "#c2371f"
   ember-contrast-dark: "#1c100c"
   gold: "#f0b429"
-  gold-deep: "#c9850c"
+  gold-deep: "#9a6206"
   stone: "#12100e"
   stone-soft: "#1c1917"
   stone-inset: "#0c0a09"
@@ -16,7 +16,7 @@ colors:
   ink: "#1c1917"
   cream: "#f5f0eb"
   mute-dark: "#a8a29e"
-  mute-light: "#78716c"
+  mute-light: "#57534e"
   border-dark: "#3f3a36"
   border-light: "#e7ddd3"
   success-dark: "#4ade80"
@@ -125,7 +125,7 @@ components:
 
 The playground is a warm workshop, not a neon tool demo. Surfaces sit on charcoal stone (`#12100e`) or cream parchment (`#f7f3ef`); a coral ember (`#ff7a59`) and companion gold (`#f0b429`) mark the one thing that moves — the cursor, the active control, the primary action. Page backgrounds carry two soft radial embers (top-left coral, top-right gold) over the stone, then stay still.
 
-Voice is technical and concise. Proof is the live cursor, not marketing claims. Density is editorial-tool: one 960px column, 24px page padding, 16px cards, tight control clusters with generous section gaps.
+Voice is technical and concise. Proof is the live cursor, not marketing claims. Density is editorial-tool: 960px column on Home and Getting Started; Playground widens to 72.5rem for a config/code split. 24px page padding, 16px cards, tight control clusters with generous section gaps.
 
 **Key Characteristics:**
 - Warm stone / parchment, never cool navy or neon
@@ -136,11 +136,11 @@ Voice is technical and concise. Proof is the live cursor, not marketing claims. 
 
 ## Colors
 
-Warm, slightly desaturated stone with one saturated ember. Light theme inverts the stone to parchment and deepens ember to `#e0452b` so contrast holds.
+Warm, slightly desaturated stone with one saturated ember. Light theme inverts the stone to parchment and deepens ember to `#c2371f` so contrast holds.
 
 ### Primary
-- **Ember** (`#ff7a59` dark / `#e0452b` light): brand mark, active chips, primary buttons, focus rings, slider range, selected preset cards. The thing that is “on.”
-- **Gold** (`#f0b429` dark / `#c9850c` light): second stop of the accent gradient; companion, not a competing brand color.
+- **Ember** (`#ff7a59` dark / `#c2371f` light): brand mark, active chips, primary buttons, focus rings, slider range, selected preset cards. The thing that is “on.”
+- **Gold** (`#f0b429` dark / `#9a6206` light): second stop of the accent gradient; companion, not a competing brand color.
 
 ### Neutral
 - **Stone** (`#12100e`): dark page ground.
@@ -148,7 +148,7 @@ Warm, slightly desaturated stone with one saturated ember. Light theme inverts t
 - **Stone Inset** (`#0c0a09`): inputs, code wells, recessed tracks.
 - **Parchment** (`#f7f3ef` / `#fffdfb` / `#efe9e3`): light-theme counterparts of the three stone layers.
 - **Cream / Ink** (`#f5f0eb` / `#1c1917`): primary text, swapped by theme.
-- **Mute** (`#a8a29e` dark / `#78716c` light): secondary copy, labels, inactive tabs.
+- **Mute** (`#a8a29e` dark / `#57534e` light): secondary copy, labels, inactive tabs.
 - **Border** (`#3f3a36` dark / `#e7ddd3` light): 1px strokes on cards, nav, wells.
 
 ### Named Rules
@@ -179,9 +179,13 @@ Warm, slightly desaturated stone with one saturated ember. Light theme inverts t
 
 ## Layout
 
-Single column, max-width 960px, centered, 24px inline padding (16px below 640px). Vertical rhythm: 24px between page sections, 40px page top padding. More space above a heading than below it. Navbar is sticky; footer is a thin credit bar. Below 640px, nav tabs wrap full-width under brand + actions.
+Home: single column, max-width 960px, centered, 24px inline padding (16px below 640px). Vertical rhythm: 24px between page sections, 40px page top padding. More space above a heading than below it. Navbar is sticky; footer is a thin credit bar. Below 640px, nav tabs wrap full-width under brand + actions.
 
-Home fills the viewport between navbar and footer with no page scroll. Hero + install stay a centered 34rem stack; the proof pair (usage + features) may use up to 46rem. Mark size, type, and gaps compress with viewport height so the full offer stays on screen. On tall screens the stack is vertically centered. Below 720px the proof pair stacks and features become a two-column compact list. Below 560px height, or below 700px height on narrow screens, the footer hides so the stage still fits.
+Getting Started (Read): from 1000px up, a sticky 12rem contents sidebar beside the content at max-width 72.5rem; below that, a collapsible "On this page" button. Order: quick start, guides, reference.
+
+Playground (Operate): from 960px up, two columns at max-width 72.5rem — configs scroll in the page (`app-main`); generated code sticks in the right column, vertically centered in that scrollport. Below 960px, original stack: configs first, output last, joined as one editor card. Navbar/footer match the playground measure while that page is open.
+
+Home fills the viewport between navbar and footer, and scrolls only when the content does not fit; it never clips. Hero + install stay a centered 34rem stack; the proof pair (usage + features) may use up to 46rem. Mark size, type, and gaps compress with viewport height so as much of the offer as possible stays on screen. On tall screens the stack is vertically centered. Below 720px the proof pair stacks and features become a two-column compact list. Below 560px height, or below 700px height on narrow screens, the footer hides so the stage still fits.
 
 ## Elevation & Depth
 
@@ -217,7 +221,7 @@ Tonal layering first: inset wells are darker, cards are slightly lifted stone wi
 - Inset well, 8px radius, 1px strong border, mono for typed values. Focus: ember border + 3px ember-mix ring. Color inputs are 40×34 swatches.
 
 ### Navigation
-- Sticky, 82% stone over blur, 1px bottom border. Brand mark + gradient wordmark left; text tabs center (active = soft fill + inset 1px border); GitHub / npm / theme icons right.
+- Sticky, 82% stone over blur, 1px bottom border. Brand mark + gradient wordmark left; text tabs center (hover = soft pill grows in; active = ember-tinted pill with ember border; press shrinks slightly; docs contents links behave the same); GitHub / npm / theme icons right.
 
 ### Code block
 - Inset well, 12px radius, toolbar with uppercase 0.75rem label and copy control. Copy success uses success green, not ember.

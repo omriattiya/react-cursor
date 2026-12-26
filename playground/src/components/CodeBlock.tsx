@@ -4,6 +4,31 @@ import { Check, Copy } from "lucide-react";
 import clsx from "clsx";
 import type { Theme } from "../App";
 
+// themes.github is too faint on parchment; darken its token colors to 4.5:1.
+const AA_COLORS: Record<string, string> = {
+  "#999988": "#63634f",
+  "#e3116c": "#b30d55",
+  "#36acaa": "#0f6665",
+  "#00a4db": "#00617f",
+  "#d73a49": "#b31d28",
+};
+const lightTheme = {
+  ...themes.github,
+  styles: themes.github.styles.map(({ types, style }) => ({
+    types,
+    style: { ...style, color: style.color && (AA_COLORS[style.color] ?? style.color) },
+  })),
+};
+
+// oneDark's comment grey is 3.3:1 on the inset surface.
+const darkTheme = {
+  ...themes.oneDark,
+  styles: themes.oneDark.styles.map(({ types, style }) => ({
+    types,
+    style: types.includes("comment") ? { ...style, color: "#8b93a1" } : style,
+  })),
+};
+
 type CodeBlockProps = {
   code: string;
   label?: string;
@@ -20,7 +45,7 @@ export function CodeBlock({
   className,
 }: CodeBlockProps) {
   const [copied, setCopied] = useState(false);
-  const prismTheme = theme === "light" ? themes.github : themes.oneDark;
+  const prismTheme = theme === "light" ? lightTheme : darkTheme;
 
   async function handleCopy() {
     try {
@@ -60,7 +85,12 @@ export function CodeBlock({
       </div>
       <Highlight theme={prismTheme} code={code.trimEnd()} language={language}>
         {({ className: preClass, style, tokens, getLineProps, getTokenProps }) => (
-          <pre className={clsx("code-block", preClass)} style={{ ...style, background: "transparent" }}>
+          <pre
+            className={clsx("code-block", preClass)}
+            style={{ ...style, background: "transparent" }}
+            tabIndex={0}
+            aria-label={label ? `${label} code` : "Code"}
+          >
             <code>
               {tokens.map((line, i) => (
                 <div key={i} {...getLineProps({ line })}>

@@ -5,10 +5,10 @@
   "extensions": {
     "colorMeta": {
       "ember": { "role": "primary", "displayName": "Ember", "canonical": "#ff7a59", "tonalRamp": ["#3a1610", "#6b2a1c", "#a33d28", "#e0452b", "#ff7a59", "#ff9a80", "#ffc4b4", "#ffe8e1"] },
-      "ember-deep": { "role": "primary", "displayName": "Ember Deep", "canonical": "#e0452b", "tonalRamp": ["#3a1610", "#6b2a1c", "#a33d28", "#e0452b", "#ff7a59", "#ff9a80", "#ffc4b4", "#ffe8e1"] },
+      "ember-deep": { "role": "primary", "displayName": "Ember Deep", "canonical": "#c2371f", "tonalRamp": ["#3a1610", "#6b2a1c", "#a33d28", "#e0452b", "#ff7a59", "#ff9a80", "#ffc4b4", "#ffe8e1"] },
       "ember-contrast-dark": { "role": "neutral", "displayName": "Ember Contrast", "canonical": "#1c100c", "tonalRamp": ["#1c100c", "#3a241c", "#5c4338", "#8a6e62", "#b49a8e", "#d4c4ba", "#ebe3de", "#f7f3ef"] },
       "gold": { "role": "secondary", "displayName": "Gold", "canonical": "#f0b429", "tonalRamp": ["#3a2c08", "#6b520e", "#9a7612", "#c9850c", "#f0b429", "#f6cc62", "#fbe3a8", "#fef6dd"] },
-      "gold-deep": { "role": "secondary", "displayName": "Gold Deep", "canonical": "#c9850c", "tonalRamp": ["#3a2c08", "#6b520e", "#9a7612", "#c9850c", "#f0b429", "#f6cc62", "#fbe3a8", "#fef6dd"] },
+      "gold-deep": { "role": "secondary", "displayName": "Gold Deep", "canonical": "#9a6206", "tonalRamp": ["#3a2c08", "#6b520e", "#9a7612", "#c9850c", "#f0b429", "#f6cc62", "#fbe3a8", "#fef6dd"] },
       "stone": { "role": "neutral", "displayName": "Stone", "canonical": "#12100e", "tonalRamp": ["#0c0a09", "#12100e", "#1c1917", "#3f3a36", "#57534e", "#a8a29e", "#d6d3d1", "#f5f0eb"] },
       "stone-soft": { "role": "neutral", "displayName": "Stone Soft", "canonical": "#1c1917", "tonalRamp": ["#0c0a09", "#12100e", "#1c1917", "#3f3a36", "#57534e", "#a8a29e", "#d6d3d1", "#f5f0eb"] },
       "stone-inset": { "role": "neutral", "displayName": "Stone Inset", "canonical": "#0c0a09", "tonalRamp": ["#0c0a09", "#12100e", "#1c1917", "#3f3a36", "#57534e", "#a8a29e", "#d6d3d1", "#f5f0eb"] },
@@ -18,7 +18,7 @@
       "ink": { "role": "neutral", "displayName": "Ink", "canonical": "#1c1917", "tonalRamp": ["#0c0a09", "#1c1917", "#44403c", "#78716c", "#a8a29e", "#d6d3d1", "#f5f0eb", "#f7f3ef"] },
       "cream": { "role": "neutral", "displayName": "Cream", "canonical": "#f5f0eb", "tonalRamp": ["#1c1917", "#44403c", "#78716c", "#a8a29e", "#d6d3d1", "#e7ddd3", "#f5f0eb", "#fffdfb"] },
       "mute-dark": { "role": "neutral", "displayName": "Mute Dark", "canonical": "#a8a29e", "tonalRamp": ["#1c1917", "#44403c", "#57534e", "#78716c", "#a8a29e", "#d6d3d1", "#e7ddd3", "#f5f0eb"] },
-      "mute-light": { "role": "neutral", "displayName": "Mute Light", "canonical": "#78716c", "tonalRamp": ["#1c1917", "#44403c", "#57534e", "#78716c", "#a8a29e", "#d6d3d1", "#e7ddd3", "#f5f0eb"] },
+      "mute-light": { "role": "neutral", "displayName": "Mute Light", "canonical": "#57534e", "tonalRamp": ["#1c1917", "#44403c", "#57534e", "#78716c", "#a8a29e", "#d6d3d1", "#e7ddd3", "#f5f0eb"] },
       "border-dark": { "role": "neutral", "displayName": "Border Dark", "canonical": "#3f3a36", "tonalRamp": ["#1c1917", "#3f3a36", "#57534e", "#78716c", "#a8a29e", "#d4c6b8", "#e7ddd3", "#f5f0eb"] },
       "border-light": { "role": "neutral", "displayName": "Border Light", "canonical": "#e7ddd3", "tonalRamp": ["#3f3a36", "#57534e", "#d4c6b8", "#e7ddd3", "#efe9e3", "#f5f0eb", "#f7f3ef", "#fffdfb"] },
       "success-dark": { "role": "success", "displayName": "Success", "canonical": "#4ade80", "tonalRamp": ["#052e16", "#14532d", "#166534", "#16a34a", "#4ade80", "#86efac", "#bbf7d0", "#dcfce7"] },
