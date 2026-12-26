@@ -24,7 +24,7 @@ describe("CursorZone", () => {
 
     fireEvent.mouseEnter(zone);
 
-    expect(document.documentElement.style.cursor).toBe("pointer");
+    expect(getComputedStyle(screen.getByText("hover me")).cursor).toBe("pointer");
   });
 
   test("falls back to the global cursor when the mouse leaves", () => {
@@ -34,6 +34,7 @@ describe("CursorZone", () => {
     fireEvent.mouseLeave(zone);
 
     expect(document.documentElement.style.cursor).toBe("grab");
+    expect(getComputedStyle(screen.getByText("hover me")).cursor).toBe("pointer");
   });
 
   test("the innermost zone wins when zones are nested", () => {
@@ -50,6 +51,6 @@ describe("CursorZone", () => {
     fireEvent.mouseEnter(screen.getByTestId("outer"));
     fireEvent.mouseEnter(screen.getByTestId("inner"));
 
-    expect(document.documentElement.style.cursor).toBe("crosshair");
+    expect(getComputedStyle(screen.getByText("deep")).cursor).toBe("crosshair");
   });
 });

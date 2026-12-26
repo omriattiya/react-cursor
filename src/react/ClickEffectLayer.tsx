@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import type { ClickEffectConfig } from "../core/types";
 import { useReducedMotion } from "./useReducedMotion";
+import { useTopLayer } from "./useTopLayer";
 
 const MAX_INSTANCES = 10;
 const DEFAULT_DURATION_MS = 450;
@@ -50,6 +51,15 @@ const layerStyle: CSSProperties = {
   pointerEvents: "none",
   zIndex: 2147483647,
   overflow: "hidden",
+  // Undo the browser's default popover box.
+  width: "100%",
+  height: "100%",
+  maxWidth: "none",
+  maxHeight: "none",
+  margin: 0,
+  padding: 0,
+  border: 0,
+  background: "transparent",
 };
 
 function RippleVisual({
@@ -149,7 +159,8 @@ function RaysVisual({
   );
 }
 
-export function ClickEffectLayer({ config }: { config: ClickEffectConfig }) {
+export function ClickEffectLayer({ config }: { config: false | ClickEffectConfig | undefined }) {
+  const topLayerRef = useTopLayer();
   const reducedMotion = useReducedMotion();
   const [instances, setInstances] = useState<Instance[]>([]);
   const nextId = useRef(0);
@@ -158,9 +169,10 @@ export function ClickEffectLayer({ config }: { config: ClickEffectConfig }) {
   const configRef = useRef(config);
   configRef.current = config;
 
+  const enabled = Boolean(config);
   useEffect(() => {
-    ensureKeyframes();
-  }, []);
+    if (enabled) ensureKeyframes();
+  }, [enabled]);
 
   useEffect(() => {
     if (reducedMotion) {
@@ -174,6 +186,7 @@ export function ClickEffectLayer({ config }: { config: ClickEffectConfig }) {
       if (!event.isPrimary || event.button !== 0) return;
 
       const current = configRef.current;
+      if (!current) return;
       const duration = current.duration ?? DEFAULT_DURATION_MS;
       const id = ++nextId.current;
       const point: Instance = {
@@ -214,10 +227,17 @@ export function ClickEffectLayer({ config }: { config: ClickEffectConfig }) {
     };
   }, [reducedMotion]);
 
-  if (reducedMotion) return null;
+  // Stays up after the config goes away until in-flight effects finish.
+  if (reducedMotion || (!config && instances.length === 0)) return null;
 
   return (
-    <div aria-hidden data-react-cursor-click-layer={layerId} style={layerStyle}>
+    <div
+      ref={topLayerRef}
+      aria-hidden
+      data-react-cursor-overlay=""
+      data-react-cursor-click-layer={layerId}
+      style={layerStyle}
+    >
       {instances.map((item) =>
         item.variant === "ripple" ? (
           <RippleVisual

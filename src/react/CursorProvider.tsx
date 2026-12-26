@@ -12,6 +12,8 @@ interface Entry {
   clickEffect?: false | ClickEffectConfig;
 }
 
+type GlobalEntry = Entry & { order: number };
+
 export interface CursorProviderProps {
   children?: ReactNode;
   /**
@@ -23,13 +25,17 @@ export interface CursorProviderProps {
 }
 
 export function CursorProvider({ children, clickEffect }: CursorProviderProps) {
-  const [globals, setGlobals] = useState<Entry[]>([]);
+  const [globals, setGlobals] = useState<GlobalEntry[]>([]);
   const [hoveredZones, setHoveredZones] = useState<Entry[]>([]);
 
   const registry = useMemo<CursorRegistry>(
     () => ({
-      setGlobal(id, style) {
-        setGlobals((prev) => [...prev.filter((e) => e.id !== id), { id, style }]);
+      setGlobal(id, style, order) {
+        setGlobals((prev) =>
+          [...prev.filter((e) => e.id !== id), { id, style, order }].sort(
+            (a, b) => a.order - b.order,
+          ),
+        );
       },
       removeGlobal(id) {
         setGlobals((prev) => prev.filter((e) => e.id !== id));
@@ -39,6 +45,13 @@ export function CursorProvider({ children, clickEffect }: CursorProviderProps) {
           ...prev.filter((e) => e.id !== id),
           { id, style, clickEffect },
         ]);
+      },
+      updateZone(id, style, clickEffect) {
+        setHoveredZones((prev) =>
+          prev.some((e) => e.id === id)
+            ? prev.map((e) => (e.id === id ? { id, style, clickEffect } : e))
+            : prev,
+        );
       },
       leaveZone(id) {
         setHoveredZones((prev) => prev.filter((e) => e.id !== id));
@@ -58,25 +71,41 @@ export function CursorProvider({ children, clickEffect }: CursorProviderProps) {
 
   const hasCursor = useHasCursor();
   const isCustom = active.native === undefined && hasCursor;
-  const hideNative = isCustom && (active as PresetCursor | RenderCursor).hideNativeCursor !== false;
-  const cursorValue = hideNative ? "none" : (active.native ?? "auto");
+
+  // Only the Global Cursor is applied to the whole document; zones style their
+  // own subtree. `null` leaves the page's own cursors (links, inputs) alone.
+  const globalStyle = globals.at(-1)?.style;
+  let pageCursor: string | null = null;
+  if (globalStyle !== undefined) {
+    if (globalStyle.native !== undefined) {
+      if (globalStyle.native !== "auto") pageCursor = String(globalStyle.native);
+    } else if (hasCursor && (globalStyle as PresetCursor | RenderCursor).hideNativeCursor !== false) {
+      pageCursor = "none";
+    }
+  }
 
   useEffect(() => {
-    document.documentElement.style.cursor = cursorValue;
+    if (pageCursor === null) return;
+    const root = document.documentElement;
+    const previous = root.style.cursor;
+    root.style.cursor = pageCursor;
 
     // Inheritance alone isn't enough: buttons, links, etc. get their own
-    // cursor from the UA stylesheet, so apply the active value everywhere.
+    // cursor from the UA stylesheet, so apply the value everywhere.
     const styleEl = document.createElement("style");
-    styleEl.textContent = `html, html * { cursor: ${cursorValue} !important; }`;
+    styleEl.textContent = `html, html * { cursor: ${pageCursor} !important; }`;
     document.head.appendChild(styleEl);
-    return () => styleEl.remove();
-  }, [cursorValue]);
+    return () => {
+      styleEl.remove();
+      root.style.cursor = previous;
+    };
+  }, [pageCursor]);
 
   return (
     <CursorContext.Provider value={registry}>
       {children}
       {isCustom && <CustomCursorLayer style={active as PresetCursor | RenderCursor} />}
-      {activeClickEffect ? <ClickEffectLayer config={activeClickEffect} /> : null}
+      <ClickEffectLayer config={activeClickEffect} />
     </CursorContext.Provider>
   );
 }

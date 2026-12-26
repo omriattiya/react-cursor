@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { memo, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as Label from "@radix-ui/react-label";
 import * as Slider from "@radix-ui/react-slider";
 import * as Switch from "@radix-ui/react-switch";
@@ -225,6 +225,36 @@ function PresetCardPreview({ name, theme }: { name: PresetName; theme: Theme }) 
   );
 }
 
+/** Memoized: the cards show default looks, so tuning a cursor never changes them. */
+const PresetPicker = memo(function PresetPicker({
+  value,
+  theme,
+  onChange,
+}: {
+  value: PresetName;
+  theme: Theme;
+  onChange: (name: PresetName) => void;
+}) {
+  return (
+    <ToggleGroup.Root
+      type="single"
+      className="preset-cards"
+      value={value}
+      onValueChange={(next) => {
+        if (next) onChange(next as PresetName);
+      }}
+      aria-labelledby="preset-label"
+    >
+      {PRESET_NAMES.map((name) => (
+        <ToggleGroup.Item key={name} value={name} className="preset-card">
+          <PresetCardPreview name={name} theme={theme} />
+          <span className="preset-card-name">{name}</span>
+        </ToggleGroup.Item>
+      ))}
+    </ToggleGroup.Root>
+  );
+});
+
 function GlobalCursor({ input }: { input: CursorInput }) {
   useCursor(input);
   return null;
@@ -237,6 +267,56 @@ function isCssColor(value: string): boolean {
     return CSS.supports("color", trimmed);
   }
   return Boolean(parseHex6(trimmed) ?? parseHex8(trimmed) ?? rgbaParts(trimmed));
+}
+
+/**
+ * A color picker fires `input` faster than the page can re-render while you drag
+ * in it. This passes on only the latest color, at most once per frame.
+ */
+function ColorSwatchInput({
+  id,
+  ariaLabel,
+  value,
+  onPick,
+}: {
+  id: string;
+  ariaLabel: string;
+  value: string;
+  onPick: (hex: string) => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const frame = useRef<number | null>(null);
+  const latest = useRef({ hex: value, onPick });
+
+  useLayoutEffect(() => {
+    latest.current.onPick = onPick;
+    // Uncontrolled, so React can't snap the picker back between frames.
+    if (frame.current === null && inputRef.current) inputRef.current.value = value;
+  });
+
+  useEffect(
+    () => () => {
+      if (frame.current !== null) cancelAnimationFrame(frame.current);
+    },
+    [],
+  );
+
+  return (
+    <input
+      ref={inputRef}
+      id={id}
+      type="color"
+      aria-label={ariaLabel}
+      defaultValue={value}
+      onChange={(e) => {
+        latest.current.hex = e.target.value;
+        frame.current ??= requestAnimationFrame(() => {
+          frame.current = null;
+          latest.current.onPick(latest.current.hex);
+        });
+      }}
+    />
+  );
 }
 
 function ColorControl({
@@ -272,12 +352,13 @@ function ColorControl({
             style={valid ? { background: value } : undefined}
             aria-hidden
           />
-          <input
+          {/* Keyed so switching presets drops a pick still waiting for its frame. */}
+          <ColorSwatchInput
+            key={swatchId}
             id={swatchId}
-            type="color"
-            aria-label={swatchAriaLabel}
+            ariaLabel={swatchAriaLabel}
             value={colorPickerValue(value)}
-            onChange={(e) => onSwatchChange(e.target.value)}
+            onPick={onSwatchChange}
           />
         </span>
         <input
@@ -478,6 +559,9 @@ export function PlaygroundPage({
       ? buildAppSnippet(codeInput, clickEffect.enabled && clickEffect)
       : buildZoneSnippet(codeInput);
 
+  // Highlighting is the slowest thing on the page; let it lag behind the cursor.
+  const shownSnippet = useDeferredValue(snippet);
+
   const patchClickEffect = (patch: Partial<PlaygroundClickEffect>) =>
     onClickEffectChange({ ...clickEffect, ...patch });
 
@@ -559,22 +643,7 @@ export function PlaygroundPage({
                 <span className="field-label" id="preset-label">
                   Preset
                 </span>
-                <ToggleGroup.Root
-                  type="single"
-                  className="preset-cards"
-                  value={presetName}
-                  onValueChange={(value) => {
-                    if (value) setPresetName(value as PresetName);
-                  }}
-                  aria-labelledby="preset-label"
-                >
-                  {PRESET_NAMES.map((name) => (
-                    <ToggleGroup.Item key={name} value={name} className="preset-card">
-                      <PresetCardPreview name={name} theme={theme} />
-                      <span className="preset-card-name">{name}</span>
-                    </ToggleGroup.Item>
-                  ))}
-                </ToggleGroup.Root>
+                <PresetPicker value={presetName} theme={theme} onChange={setPresetName} />
               </div>
             )}
 
@@ -843,7 +912,7 @@ export function PlaygroundPage({
             </ToggleGroup.Item>
           </ToggleGroup.Root>
           <CodeBlock
-            code={snippet}
+            code={shownSnippet}
             label={codeTab === "app" ? "App.tsx" : "Card.tsx"}
             language="tsx"
             theme={theme}

@@ -28,6 +28,7 @@ interface CursorProviderProps {
 ## Notes
 
 - `useCursor` and `CursorZone` must be used under this provider.
-- Native cursors are applied to the document.
-- Custom cursors render in a fixed, click-through layer.
+- A Global native cursor is applied to the document; a zone's is applied to the zone and its content.
+- With no Global Cursor (or `"auto"`), the page keeps its own cursors on links, inputs and so on.
+- Custom cursors render in a fixed, click-through layer, kept in the browser's top layer so it stays above modal dialogs and popovers.
 - `clickEffect` on the Provider is the default (see [Click Effect](./click-effect.md)); omit or pass `false` to disable. `CursorZone` can override it while hovered.

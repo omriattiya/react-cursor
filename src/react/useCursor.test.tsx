@@ -38,7 +38,7 @@ describe("useCursor with a native cursor", () => {
 
     rerender(<CursorProvider>{null}</CursorProvider>);
 
-    expect(document.documentElement.style.cursor).toBe("auto");
+    expect(document.documentElement.style.cursor).toBe("");
   });
 
   test("picks up hideNativeCursor changes on a render cursor with a stable node", () => {
@@ -61,7 +61,7 @@ describe("useCursor with a native cursor", () => {
         <Cursor hide={false} />
       </CursorProvider>,
     );
-    expect(document.documentElement.style.cursor).toBe("auto");
+    expect(document.documentElement.style.cursor).toBe("");
   });
 
   test("picks up trail changes on a render cursor with a stable node", () => {
