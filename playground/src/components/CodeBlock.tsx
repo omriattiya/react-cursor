@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { memo, useState } from "react";
 import { Highlight, themes, type Language } from "prism-react-renderer";
 import { Check, Copy } from "lucide-react";
 import clsx from "clsx";
@@ -37,7 +37,7 @@ type CodeBlockProps = {
   className?: string;
 };
 
-export function CodeBlock({
+export const CodeBlock = memo(function CodeBlock({
   code,
   label,
   language = "tsx",
@@ -105,4 +105,4 @@ export function CodeBlock({
       </Highlight>
     </div>
   );
-}
+});
