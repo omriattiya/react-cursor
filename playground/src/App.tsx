@@ -1,5 +1,5 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { Link, NavLink, Navigate, Route, Routes } from "react-router";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Link, NavLink, Navigate, Route, Routes, useLocation } from "react-router";
 import { Moon, Package, Sun } from "lucide-react";
 import {
   CursorProvider,
@@ -74,6 +74,14 @@ export function App() {
     size: 48,
     duration: 450,
   });
+  const { pathname } = useLocation();
+  const mainRef = useRef<HTMLDivElement>(null);
+
+  // Pages scroll inside .app-main, which outlives route changes. A layout effect
+  // runs before the docs page's own effect, so links to a #section still land there.
+  useLayoutEffect(() => {
+    if (mainRef.current) mainRef.current.scrollTop = 0;
+  }, [pathname]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -140,7 +148,7 @@ export function App() {
           </div>
         </header>
 
-        <div className="app-main">
+        <div className="app-main" ref={mainRef}>
           <Routes>
             <Route path="/" element={<HomePage theme={theme} />} />
             <Route
