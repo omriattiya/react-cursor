@@ -57,7 +57,7 @@ describe("prefers-reduced-motion", () => {
 
     const el = renderAndMoveTwice();
 
-    expect(el.style.transform).toBe("translate3d(150px, 100px, 0)");
+    expect(el.style.transform).toBe("translate3d(150px, 100px, 0px)");
   });
 
   test("cursor snaps to the mouse when reduced motion is preferred", () => {
@@ -65,7 +65,7 @@ describe("prefers-reduced-motion", () => {
 
     const el = renderAndMoveTwice();
 
-    expect(el.style.transform).toBe("translate3d(200px, 100px, 0)");
+    expect(el.style.transform).toBe("translate3d(200px, 100px, 0px)");
   });
 
   test("velocity effects are disabled when reduced motion is preferred", () => {
@@ -92,7 +92,7 @@ describe("prefers-reduced-motion", () => {
     });
 
     const el = document.querySelector<HTMLElement>("[data-react-cursor]")!;
-    expect(el.style.transform).toBe("translate3d(400px, 100px, 0)");
+    expect(el.style.transform).toBe("translate3d(400px, 100px, 0px)");
 
     const visual = document.querySelector<HTMLElement>("[data-react-cursor-visual]")!;
     expect(visual.style.transform).toBe("");

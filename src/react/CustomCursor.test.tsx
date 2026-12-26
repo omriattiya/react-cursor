@@ -54,7 +54,7 @@ describe("custom cursor", () => {
       vi.advanceTimersToNextFrame();
     });
 
-    expect(getCursorElement()!.style.transform).toBe("translate3d(120px, 80px, 0)");
+    expect(getCursorElement()!.style.transform).toBe("translate3d(120px, 80px, 0px)");
   });
 
   test("the cursor follows the pointer while dragging (e.g. sliders)", () => {
@@ -80,7 +80,7 @@ describe("custom cursor", () => {
       vi.advanceTimersToNextFrame();
     });
 
-    expect(getCursorElement()!.style.transform).toBe("translate3d(220px, 90px, 0)");
+    expect(getCursorElement()!.style.transform).toBe("translate3d(220px, 90px, 0px)");
   });
 
   test("the cursor keeps tracking when smoothing changes mid-drag", () => {
@@ -112,7 +112,7 @@ describe("custom cursor", () => {
     });
 
     // From 100 toward 400 at smoothing 0.2 → 160, not a snap to 400 or a jump offscreen.
-    expect(getCursorElement()!.style.transform).toBe("translate3d(160px, 100px, 0)");
+    expect(getCursorElement()!.style.transform).toBe("translate3d(160px, 100px, 0px)");
   });
 
   test("the pulse preset renders an animated ripple ring", () => {
@@ -266,7 +266,7 @@ describe("custom cursor", () => {
 
     const root = document.querySelector<HTMLElement>("[data-react-cursor-root]")!;
     expect(root.style.opacity).toBe("1");
-    expect(getCursorElement()!.style.transform).toBe("translate3d(400px, 300px, 0)");
+    expect(getCursorElement()!.style.transform).toBe("translate3d(400px, 300px, 0px)");
   });
 
   test("the cursor fades out when the pointer is dragged off the page", () => {
@@ -284,6 +284,6 @@ describe("custom cursor", () => {
     fireEvent.pointerMove(window, { clientX: -8, clientY: 40 });
 
     expect(document.querySelector<HTMLElement>("[data-react-cursor-root]")!.style.opacity).toBe("0");
-    expect(getCursorElement()!.style.transform).toBe("translate3d(40px, 40px, 0)");
+    expect(getCursorElement()!.style.transform).toBe("translate3d(40px, 40px, 0px)");
   });
 });
